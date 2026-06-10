@@ -1,0 +1,176 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+
+#define ROWS 25
+#define COLS 50
+
+char canvas[ROWS][COLS];
+
+// Function prototypes
+void initializeCanvas();
+void displayCanvas();
+void drawLine(int x1, int y1, int x2, int y2);
+void drawRectangle(int x, int y, int width, int height);
+void drawTriangle(int x1, int y1, int x2, int y2, int x3, int y3);
+void drawCircle(int xc, int yc, int radius);
+
+int main() {
+    int choice;
+    initializeCanvas();
+
+    while (1) {
+        printf("\n--- 2D Graphics Editor Menu ---\n");
+        printf("1. Draw Line\n");
+        printf("2. Draw Rectangle\n");
+        printf("3. Draw Triangle\n");
+        printf("4. Draw Circle\n");
+        printf("5. Display Picture\n");
+        printf("6. Delete Picture (Clear Canvas)\n");
+        printf("7. Exit\n");
+        printf("Enter your choice: ");
+        scanf("%d", &choice);
+
+        switch (choice) {
+            case 1: {
+                int x1, y1, x2, y2;
+                printf("Enter start coordinates (x1 y1) [0-%d 0-%d]: ", COLS-1, ROWS-1);
+                scanf("%d %d", &x1, &y1);
+                printf("Enter end coordinates (x2 y2): ");
+                scanf("%d %d", &x2, &y2);
+                drawLine(x1, y1, x2, y2);
+                printf("Line added!\n");
+                break;
+            }
+            case 2: {
+                int x, y, w, h;
+                printf("Enter top-left corner coordinates (x y): ");
+                scanf("%d %d", &x, &y);
+                printf("Enter width and height: ");
+                scanf("%d %d", &w, &h);
+                drawRectangle(x, y, w, h);
+                printf("Rectangle added!\n");
+                break;
+            }
+            case 3: {
+                int x1, y1, x2, y2, x3, y3;
+                printf("Enter Point 1 (x1 y1): ");
+                scanf("%d %d", &x1, &y1);
+                printf("Enter Point 2 (x2 y2): ");
+                scanf("%d %d", &x2, &y2);
+                printf("Enter Point 3 (x3 y3): ");
+                scanf("%d %d", &x3, &y3);
+                drawTriangle(x1, y1, x2, y2, x3, y3);
+                printf("Triangle added!\n");
+                break;
+            }
+            case 4: {
+                int xc, yc, r;
+                printf("Enter center coordinates (xc yc): ");
+                scanf("%d %d", &xc, &yc);
+                printf("Enter radius: ");
+                scanf("%d %d", &r);
+                drawCircle(xc, yc, r);
+                printf("Circle added!\n");
+                break;
+            }
+            case 5:
+                displayCanvas();
+                break;
+            case 6:
+                initializeCanvas();
+                printf("Canvas cleared (Picture deleted)!\n");
+                break;
+            case 7:
+                printf("Exiting Graphics Editor. Goodbye!\n");
+                exit(0);
+            default:
+                printf("Invalid choice! Please try again.\n");
+        }
+    }
+    return 0;
+}
+
+// Initializes the canvas with background character '_'
+void initializeCanvas() {
+    for (int i = 0; i < ROWS; i++) {
+        for (int j = 0; j < COLS; j++) {
+            canvas[i][j] = '_';
+        }
+    }
+}
+
+// Renders the 2D array to the terminal
+void displayCanvas() {
+    printf("\n--- Current Canvas View ---\n");
+    for (int i = 0; i < ROWS; i++) {
+        for (int j = 0; j < COLS; j++) {
+            printf("%c", canvas[i][j]);
+        }
+        printf("\n");
+    }
+}
+
+// Helper to safely plot a point within array bounds
+void plotPoint(int x, int y) {
+    if (x >= 0 && x < COLS && y >= 0 && y < ROWS) {
+        canvas[y][x] = '*'; // Rows represent Y axis, Columns represent X axis
+    }
+}
+
+// Draws a line using Bresenham's Line Algorithm
+void drawLine(int x1, int y1, int x2, int y2) {
+    int dx = abs(x2 - x1), sx = x1 < x2 ? 1 : -1;
+    int dy = -abs(y2 - y1), sy = y1 < y2 ? 1 : -1;
+    int err = dx + dy, e2;
+
+    while (1) {
+        plotPoint(x1, y1);
+        if (x1 == x2 && y1 == y2) break;
+        e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x1 += sx; }
+        if (e2 <= dx) { err += dx; y1 += sy; }
+    }
+}
+
+// Draws a rectangle by outlining its 4 edges
+void drawRectangle(int x, int y, int width, int height) {
+    drawLine(x, y, x + width - 1, y);                 // Top edge
+    drawLine(x, y + height - 1, x + width - 1, y + height - 1); // Bottom edge
+    drawLine(x, y, x, y + height - 1);                 // Left edge
+    drawLine(x + width - 1, y, x + width - 1, y + height - 1); // Right edge
+}
+
+// Draws a triangle by connecting three coordinate points
+void drawTriangle(int x1, int y1, int x2, int y2, int x3, int y3) {
+    drawLine(x1, y1, x2, y2);
+    drawLine(x2, y2, x3, y3);
+    drawLine(x3, y3, x1, y1);
+}
+
+// Draws a circle using Midpoint Circle Algorithm
+void drawCircle(int xc, int yc, int radius) {
+    int x = 0;
+    int y = radius;
+    int d = 1 - radius;
+
+    while (x <= y) {
+        // Plot points in all 8 octants
+        plotPoint(xc + x, yc + y);
+        plotPoint(xc - x, yc + y);
+        plotPoint(xc + x, yc - y);
+        plotPoint(xc - x, yc - y);
+        plotPoint(xc + y, yc + x);
+        plotPoint(xc - y, yc + x);
+        plotPoint(xc + y, yc - x);
+        plotPoint(xc - y, yc - x);
+
+        if (d < 0) {
+            d += 2 * x + 3;
+        } else {
+            d += 2 * (x - y) + 5;
+            y--;
+        }
+        x++;
+    }
+}
